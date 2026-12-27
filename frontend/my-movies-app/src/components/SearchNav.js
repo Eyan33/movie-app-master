@@ -1,6 +1,5 @@
 import "./SearchNav.css";
 import { useEffect, useState } from "react";
-import logo from "../pics/EL MAHDI BOUZKOURA.jpg";
 import { Link } from "react-router-dom";
 import api from "../api";
 import SearchCard from "./SearchCard";
@@ -10,7 +9,6 @@ export default function SearchNav() {
     const [moviesSearch, setMoviesSearch] = useState([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
 
-    // Search after the user pauses typing instead of sending a request on every key press.
     useEffect(() => {
         const term = searchTerm.trim();
 
@@ -104,10 +102,6 @@ export default function SearchNav() {
                             />
                         ))}
                     </div>
-                </li>
-
-                <li id="picContainer">
-                    <img src={logo} id="profileImg" alt="Profile" />
                 </li>
             </ul>
         </nav>
