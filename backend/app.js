@@ -192,17 +192,18 @@ app.get("/api/movies", async (req, res, next) => {
     }
 });
 
-// TMDB application-level API access. Keep the Read Access Token on the server.
+// TMDB v3 API access. Keep the API key on the server, never in frontend code.
 async function tmdbRequest(endpoint, params = {}) {
-    const token = process.env.TMDB_READ_ACCESS_TOKEN;
+    const apiKey = process.env.TMDB_API_KEY;
 
-    if (!token) {
-        const error = new Error("TMDB is not configured. Add TMDB_READ_ACCESS_TOKEN to the backend environment.");
+    if (!apiKey) {
+        const error = new Error("TMDB is not configured. Add TMDB_API_KEY to backend/.env.");
         error.status = 503;
         throw error;
     }
 
     const url = new URL(`https://api.themoviedb.org/3${endpoint}`);
+    url.searchParams.set("api_key", apiKey);
 
     for (const [key, value] of Object.entries(params)) {
         url.searchParams.set(key, value);
@@ -211,7 +212,6 @@ async function tmdbRequest(endpoint, params = {}) {
     const response = await fetch(url, {
         method: "GET",
         headers: {
-            Authorization: `Bearer ${token}`,
             accept: "application/json"
         },
         signal: AbortSignal.timeout(10000)
