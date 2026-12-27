@@ -1,46 +1,67 @@
 #watchMovieContainer {
     box-sizing: border-box;
-    width: 100%;
+    width: auto;
     min-height: 100vh;
-    padding: 105px 42px 60px 250px;
-    display: flex;
-    justify-content: center;
+    margin-left: 250px;
+    padding: 112px 38px 60px;
+    display: block;
     color: #f5f5f5;
 }
 
 .watchContent {
+    box-sizing: border-box;
     width: min(100%, 1120px);
     margin: 0 auto;
 }
 
 .watchStatus {
+    margin: 0;
     color: #d0d0d0;
     font-size: 15px;
     line-height: 1.6;
 }
 
 .watchMovieHeader {
-    display: flex;
-    align-items: flex-start;
-    gap: 28px;
-    margin-bottom: 42px;
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    align-items: start;
+    gap: 30px;
+    margin: 0 0 42px;
 }
 
 .watchPoster {
     display: block;
-    width: 150px;
-    max-height: 225px;
+    width: 100%;
+    max-height: 285px;
+    aspect-ratio: 2 / 3;
     object-fit: cover;
     border-radius: 10px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
 .watchMovieInfo {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     min-width: 0;
+    gap: 0;
+}
+
+.watchMovieInfo .watchEyebrow,
+.watchMovieInfo .watchReleaseYear,
+.watchMovieInfo .watchOverview {
+    box-sizing: border-box;
+    width: auto;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    text-align: left;
 }
 
 .watchEyebrow {
-    margin: 0 0 9px;
+    margin: 0 0 10px;
     color: #ff6873;
     font-size: 11px;
     font-weight: 700;
@@ -50,20 +71,21 @@
 
 .watchMovieInfo h1 {
     margin: 0;
+    padding: 0;
     color: #fff;
-    font-size: clamp(27px, 4vw, 42px);
+    background: transparent;
+    font-size: clamp(28px, 4vw, 42px);
     line-height: 1.15;
 }
 
 .watchReleaseYear {
-    margin: 9px 0 0;
+    margin: 10px 0 0;
     color: #aeb5bb;
     font-size: 14px;
 }
 
 .watchOverview {
-    max-width: 760px;
-    margin: 17px 0 0;
+    margin: 18px 0 0;
     color: #c4cbd0;
     font-size: 15px;
     line-height: 1.75;
@@ -88,7 +110,9 @@
 .watchSectionHeading h2,
 .watchFullMovieNotice h2 {
     margin: 0;
+    padding: 0;
     color: #fff;
+    background: transparent;
     font-size: 23px;
 }
 
@@ -177,25 +201,26 @@
     line-height: 1.65;
 }
 
-@media only screen and (max-width: 972px) {
+@media (max-width: 972px) {
     #watchMovieContainer {
-        padding: 92px 22px 45px;
+        margin-left: 0;
+        padding: 100px 22px 45px;
     }
 }
 
-@media only screen and (max-width: 600px) {
+@media (max-width: 600px) {
     #watchMovieContainer {
-        padding: 84px 15px 35px;
+        padding: 88px 15px 35px;
     }
 
     .watchMovieHeader {
+        grid-template-columns: 105px minmax(0, 1fr);
         gap: 15px;
         margin-bottom: 30px;
     }
 
     .watchPoster {
-        width: 104px;
-        max-height: 156px;
+        max-height: 158px;
         border-radius: 7px;
     }
 
@@ -204,6 +229,7 @@
     }
 
     .watchOverview {
+        grid-column: 1 / -1;
         font-size: 13px;
         line-height: 1.6;
     }
