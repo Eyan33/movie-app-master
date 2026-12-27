@@ -1,41 +1,14 @@
 import "./SearchNav.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import logo from "../pics/EL MAHDI BOUZKOURA.jpg";
 import { Link } from "react-router-dom";
 import api from "../api";
 import SearchCard from "./SearchCard";
 
 export default function SearchNav() {
-    const nav = useRef(null);
-    const lastScrollY = useRef(0);
-
     const [searchTerm, setSearchTerm] = useState("");
     const [moviesSearch, setMoviesSearch] = useState([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
-
-    // Hide the navigation bar while scrolling down and restore it while scrolling up.
-    useEffect(() => {
-        const handleScroll = () => {
-            const currentScroll = window.scrollY;
-
-            if (nav.current) {
-                if (currentScroll > lastScrollY.current && currentScroll > 80) {
-                    nav.current.style.transform = "translateY(-100%)";
-                    setShowSuggestions(false);
-                } else {
-                    nav.current.style.transform = "translateY(0)";
-                }
-            }
-
-            lastScrollY.current = Math.max(currentScroll, 0);
-        };
-
-        window.addEventListener("scroll", handleScroll, { passive: true });
-
-        return () => {
-            window.removeEventListener("scroll", handleScroll);
-        };
-    }, []);
 
     // Search after the user pauses typing instead of sending a request on every key press.
     useEffect(() => {
@@ -80,7 +53,7 @@ export default function SearchNav() {
     };
 
     return (
-        <nav id="searchNav" ref={nav}>
+        <nav id="searchNav">
             <ul id="navContainer">
                 <i
                     className="fa-solid fa-bars"
