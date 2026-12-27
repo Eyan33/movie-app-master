@@ -1,29 +1,225 @@
-iframe{
-    width: 80%;
-    height: 83vh;
-    overflow: hidden;
-    margin-top: 7%;
-    border: 0px;
-    margin-left: 15%;
-}
-#watchMovieContainer{
+#watchMovieContainer {
+    box-sizing: border-box;
     width: 100%;
-    height: 100vh;
+    min-height: 100vh;
+    padding: 105px 42px 60px 250px;
     display: flex;
     justify-content: center;
+    color: #f5f5f5;
 }
 
-@media only screen and (max-width: 860px) {
-    #watchMovieContainer{
-        width: 100%;
-        height: 100vh;
-        justify-content: flex-start;
-        overflow: hidden;
+.watchContent {
+    width: min(100%, 1120px);
+    margin: 0 auto;
+}
+
+.watchStatus {
+    color: #d0d0d0;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.watchMovieHeader {
+    display: flex;
+    align-items: flex-start;
+    gap: 28px;
+    margin-bottom: 42px;
+}
+
+.watchPoster {
+    display: block;
+    width: 150px;
+    max-height: 225px;
+    object-fit: cover;
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.watchMovieInfo {
+    min-width: 0;
+}
+
+.watchEyebrow {
+    margin: 0 0 9px;
+    color: #ff6873;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.watchMovieInfo h1 {
+    margin: 0;
+    color: #fff;
+    font-size: clamp(27px, 4vw, 42px);
+    line-height: 1.15;
+}
+
+.watchReleaseYear {
+    margin: 9px 0 0;
+    color: #aeb5bb;
+    font-size: 14px;
+}
+
+.watchOverview {
+    max-width: 760px;
+    margin: 17px 0 0;
+    color: #c4cbd0;
+    font-size: 15px;
+    line-height: 1.75;
+}
+
+.watchTrailerSection {
+    margin-top: 18px;
+}
+
+.watchSectionHeading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.watchSectionHeading .watchEyebrow {
+    margin-bottom: 5px;
+}
+
+.watchSectionHeading h2,
+.watchFullMovieNotice h2 {
+    margin: 0;
+    color: #fff;
+    font-size: 23px;
+}
+
+.watchVideoCount {
+    color: #aeb5bb;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.watchVideoFrame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #080a0c;
+    border: 1px solid #343b40;
+    border-radius: 12px;
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.28);
+}
+
+.watchVideoFrame iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.watchSelectedVideo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 13px;
+}
+
+.watchSelectedVideo h3 {
+    margin: 0;
+    color: #f5f5f5;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.watchSelectedVideo span {
+    color: #aeb5bb;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.watchTrailerList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 17px;
+}
+
+.watchTrailerList button {
+    max-width: 100%;
+    padding: 9px 13px;
+    color: #dce1e4;
+    background: #20272c;
+    border: 1px solid #3b454c;
+    border-radius: 7px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.watchTrailerList button:hover,
+.watchTrailerList button.active {
+    background: #44252a;
+    border-color: #ff6873;
+}
+
+.watchFullMovieNotice {
+    margin-top: 42px;
+    padding: 22px 24px;
+    background: #171d21;
+    border: 1px solid #303a40;
+    border-radius: 10px;
+}
+
+.watchFullMovieNotice p {
+    margin: 10px 0 0;
+    color: #b9c1c6;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+@media only screen and (max-width: 972px) {
+    #watchMovieContainer {
+        padding: 92px 22px 45px;
+    }
+}
+
+@media only screen and (max-width: 600px) {
+    #watchMovieContainer {
+        padding: 84px 15px 35px;
     }
 
-    iframe {
-        width: 100%;
-        height: 250px;
-        margin: auto;
-}
+    .watchMovieHeader {
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+
+    .watchPoster {
+        width: 104px;
+        max-height: 156px;
+        border-radius: 7px;
+    }
+
+    .watchMovieInfo h1 {
+        font-size: 24px;
+    }
+
+    .watchOverview {
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .watchSectionHeading h2,
+    .watchFullMovieNotice h2 {
+        font-size: 20px;
+    }
+
+    .watchSelectedVideo {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .watchFullMovieNotice {
+        padding: 18px;
+    }
 }
