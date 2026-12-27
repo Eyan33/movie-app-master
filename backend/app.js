@@ -4,6 +4,15 @@ const path = require("path");
 const { readFile } = require("fs").promises;
 const cors = require("cors");
 
+// Load backend/.env during local development; production hosts provide env vars.
+try {
+    require("node:process").loadEnvFile(path.join(__dirname, ".env"));
+} catch (error) {
+    if (error.code !== "ENOENT") {
+        throw error;
+    }
+}
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
