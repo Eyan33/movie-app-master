@@ -1,58 +1,120 @@
 import "./ExploreMovies.css";
 import Dashboard from "./Dashboard";
-import axios from "axios";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import SearchNav from "./SearchNav";
-import MovieCard from "./MovieCard"
-import {useState} from "react";
+import MovieCard from "./MovieCard";
 import CardsContainer from "./CardsContainer";
 import { useParams } from "react-router-dom";
-let offset = 0;
-let limit = 8;
-export default function ExploreMovies(){
-    const btn = useRef(null);
-    const {category} = useParams();
-    const [showMore,setShowMore] = useState(0);
-    const [movies,setMovies] = useState(null);
-    useEffect(()=>{
-        offset=0;
-    },[category])
-    useEffect(()=>{
-        const getMovies = async ()=>{
-            const {data} = await axios.get(`http://localhost:5000/api/movies/category/${category}?offset=${offset}&limit=${limit}`);
-            if(data.success  === true){
-                const JSX =data.data.map(e=><MovieCard name={e.title} rating={e.rating} category={e.category} src={e.img} description={e.description}/>)
-                if(movies === null){setMovies(JSX)}
-                else {
-                    let merge = movies;
-                    merge.push(...JSX);
-                    setMovies(merge)
-                }
-                
-                
-            }
-            else{
-                btn.current.remove();
-            }
-            
+import api from "../api";
 
+const PAGE_SIZE = 8;
+
+export default function ExploreMovies() {
+    const { category } = useParams();
+    const [page, setPage] = useState(0);
+    const [movies, setMovies] = useState([]);
+    const [hasMore, setHasMore] = useState(true);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+
+    // Reset pagination and displayed movies whenever the selected category changes.
+    useEffect(() => {
+        setPage(0);
+        setMovies([]);
+        setHasMore(true);
+        setError("");
+    }, [category]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        const getMovies = async () => {
+            setLoading(true);
+            setError("");
+
+            try {
+                const { data } = await api.get(
+                    `/api/movies/category/${encodeURIComponent(category || "")}`,
+                    {
+                        params: {
+                            offset: page * PAGE_SIZE,
+                            limit: PAGE_SIZE
+                        },
+                        signal: controller.signal
+                    }
+                );
+
+                if (data?.success && Array.isArray(data.data)) {
+                    setMovies((currentMovies) => (
+                        page === 0
+                            ? data.data
+                            : [...currentMovies, ...data.data]
+                    ));
+                    setHasMore(data.data.length === PAGE_SIZE);
+                } else {
+                    if (page === 0) {
+                        setMovies([]);
+                    }
+                    setHasMore(false);
+                }
+            } catch (requestError) {
+                if (
+                    requestError.name !== "CanceledError" &&
+                    requestError.name !== "AbortError"
+                ) {
+                    setError("Could not load movies. Check your connection and try again.");
+                    console.error("Unable to load movies:", requestError);
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        if (category) {
+            getMovies();
         }
-        getMovies();
-    },[showMore])
+
+        return () => {
+            controller.abort();
+        };
+    }, [category, page]);
+
     return (
         <div className="Home">
-        <SearchNav/>
-        <Dashboard index={1}/>
-         <div className="MoviesCont">
-            <CardsContainer>
-            {movies}
-            </CardsContainer>
-            <div className="btnShowContainer">
-            <button ref={btn} className="ShowMoreMovies" onClick={()=>{setShowMore(showMore+1);offset += limit;}}>Show More</button>
+            <SearchNav />
+            <Dashboard index={1} />
 
+            <div className="MoviesCont">
+                <CardsContainer>
+                    {movies.map((movie) => (
+                        <MovieCard
+                            key={movie._id || movie.id || movie.title}
+                            name={movie.title}
+                            rating={movie.rating}
+                            category={movie.category}
+                            src={movie.img}
+                            description={movie.description}
+                        />
+                    ))}
+                </CardsContainer>
+
+                {error && <p role="alert">{error}</p>}
+
+                {hasMore && (
+                    <div className="btnShowContainer">
+                        <button
+                            className="ShowMoreMovies"
+                            type="button"
+                            onClick={() => setPage((currentPage) => currentPage + 1)}
+                            disabled={loading}
+                        >
+                            {loading ? "Loading..." : "Show More"}
+                        </button>
+                    </div>
+                )}
             </div>
-         </div>
         </div>
- 
-    )
+    );
 }
