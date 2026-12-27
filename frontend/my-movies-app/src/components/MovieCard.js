@@ -1,53 +1,81 @@
 import "./MovieCard.css";
-import {useRef,useEffect} from "react";
-import {Link} from "react-router-dom"
-export default function MovieCard(props){
-    const description = useRef(null);
-    const descriptionDisplayer = useRef(null);
-    useEffect(()=>{
-        description.current.addEventListener("mouseenter",()=>{
-            const mousePos = description.current.getBoundingClientRect();
-            if(mousePos.x > 500){
-                descriptionDisplayer.current.classList = " description goLeft";
-                descriptionDisplayer.current.querySelector("i").classList = "fa-solid fa-caret-right";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+
+export default function MovieCard(props) {
+    const cardRef = useRef(null);
+    const [descriptionDirection, setDescriptionDirection] = useState("goLeft");
+    const [caretClass, setCaretClass] = useState("fa-solid fa-caret-left");
+
+    const moviePath = encodeURIComponent(props.name || "");
+
+    useEffect(() => {
+        const card = cardRef.current;
+
+        if (!card) {
+            return undefined;
+        }
+
+        const handleMouseEnter = () => {
+            const cardPosition = card.getBoundingClientRect();
+
+            if (cardPosition.left > 500) {
+                setDescriptionDirection("goLeft");
+                setCaretClass("fa-solid fa-caret-right");
+            } else {
+                setDescriptionDirection("goRight");
+                setCaretClass("fa-solid fa-caret-left");
             }
-            else{
-                descriptionDisplayer.current.classList = "description goRight";
-                descriptionDisplayer.current.querySelector("i").classList = "fa-solid fa-caret-left";
+        };
 
-            }
-        })
+        card.addEventListener("mouseenter", handleMouseEnter);
 
+        return () => {
+            card.removeEventListener("mouseenter", handleMouseEnter);
+        };
+    }, []);
 
-    },[])
-
-
-
-    return(
-        <div className="Card" ref={description}>
-            <Link to={`/Watch/${props.name}`} style={{ textDecoration: 'none' }}>
-            <img className="cardImg" src={props.src}/>
+    return (
+        <div className="Card" ref={cardRef}>
+            <Link to={`/Watch/${moviePath}`} style={{ textDecoration: "none" }}>
+                <img
+                    className="cardImg"
+                    src={props.src}
+                    alt={props.name ? `${props.name} poster` : "Movie poster"}
+                />
             </Link>
+
             <div className="CardsInfo">
-            <h5>{props.name}</h5>
-            <h6 className="category">{props.category}</h6>
+                <h5>{props.name}</h5>
+                <h6 className="category">{props.category}</h6>
             </div>
+
             <span className="rating">{props.rating}</span>
-            <Link to={`/Watch/${props.name}`} style={{ textDecoration: 'none' }}><div className="Play"><i class="fa-solid fa-circle-play"></i></div></Link>
-            <div className="description goLeft" ref={descriptionDisplayer}>
-            <div className="desc">
-            <i class="fa-solid fa-caret-left"></i>
-            <div className="CardsInfo">
-            <h5 className="des">{props.name}</h5>
-            <h6 className="category">{props.category}</h6>
+
+            <Link to={`/Watch/${moviePath}`} style={{ textDecoration: "none" }}>
+                <div className="Play">
+                    <i className="fa-solid fa-circle-play" aria-hidden="true" />
+                </div>
+            </Link>
+
+            <div className={`description ${descriptionDirection}`}>
+                <div className="desc">
+                    <i className={caretClass} aria-hidden="true" />
+                    <div className="CardsInfo">
+                        <h5 className="des">{props.name}</h5>
+                        <h6 className="category">{props.category}</h6>
+                    </div>
+                    <span className="ratingdes">{props.rating}</span>
+                    <p className="descriptionPara desc">
+                        {props.description || "No description is available for this movie."}
+                    </p>
+                    <Link to={`/Watch/${moviePath}`} style={{ textDecoration: "none" }}>
+                        <button className="Watch desc" type="button">
+                            WATCH NOW
+                        </button>
+                    </Link>
+                </div>
             </div>
-            <span className="ratingdes ">{props.rating}</span>
-            <p className="descriptionPara desc">Lorem ipsum dolor sit amet consectetur adipisicing elit. Cum beatae animi eaque blanditiis, sapiente adipisci ratione est iste. Eos impedit atque non voluptatibus sapiente asperiores hic sint eveniet eligendi magni.</p>
-            <Link to={`/Watch/${props.name}`} style={{ textDecoration: 'none' }}><button className="Watch desc"> WATCH NOW</button></Link>
-            </div>
-            </div>
-            
-            
         </div>
-    )
+    );
 }

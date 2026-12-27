@@ -2,40 +2,66 @@ import "./CategoryMovies.css";
 import MoviesHeaderContainer from "./MoviesHeaderContainer";
 import CardsContainer from "./CardsContainer";
 import MovieCard from "./MovieCard";
-import axios  from "axios";
-import {useState,useEffect} from "react";
+import { useEffect, useState } from "react";
+import api from "../api";
 
-export default function CategoryMovies (props){
-        const [movies,setMovies] = useState(null);
-        useEffect( ()=>{
-            const getMovies = async ()=>{
-                const offset = Math.floor(Math.random() * (660));
-                if(props.type == "New Releases"){
-                    const {data} = await axios.get(`http://localhost:5000/api/movies?offset=${offset}&limit=4`);
-                    if(data.success  === true){
-                        const JSX =data.data.map(e=><MovieCard name={e.title} rating={e.rating} category={e.category} src={e.img} description={e.description}/>)
-                        setMovies(JSX)
-                    }
+export default function CategoryMovies(props) {
+    const [movies, setMovies] = useState([]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        const getMovies = async () => {
+            try {
+                const isNewReleases = props.type === "New Releases";
+                const offset = isNewReleases
+                    ? Math.floor(Math.random() * 652)
+                    : 0;
+
+                const endpoint = isNewReleases
+                    ? "/api/movies"
+                    : `/api/movies/category/${encodeURIComponent(props.type)}`;
+
+                const { data } = await api.get(endpoint, {
+                    params: { offset, limit: 4 },
+                    signal: controller.signal
+                });
+
+                if (data?.success && Array.isArray(data.data)) {
+                    setMovies(data.data);
+                } else {
+                    setMovies([]);
                 }
-                else{
-                    const {data} = await axios.get(`http://localhost:5000/api/movies/category/${props.type}?offset=${0}&limit=4`);
-                    if(data.success  === true){
-                        const JSX =data.data.map(e=><MovieCard name={e.title} rating={e.rating} category={e.category} src={e.img} description={e.description}/>)
-                        setMovies(JSX)
-                    }
+            } catch (error) {
+                if (error.name !== "CanceledError" && error.name !== "AbortError") {
+                    setMovies([]);
+                    console.error("Unable to load category movies:", error);
                 }
             }
-            getMovies();
-            },[])
+        };
 
-    
-        
+        getMovies();
+
+        return () => {
+            controller.abort();
+        };
+    }, [props.type]);
+
     return (
         <div id="newMoviesContainer">
             <MoviesHeaderContainer type={props.type} />
-                <CardsContainer>
-                       {movies}
-                </CardsContainer>
+            <CardsContainer>
+                {movies.map((movie) => (
+                    <MovieCard
+                        key={movie._id || movie.id || movie.title}
+                        name={movie.title}
+                        rating={movie.rating}
+                        category={movie.category}
+                        src={movie.img}
+                        description={movie.description}
+                    />
+                ))}
+            </CardsContainer>
         </div>
-    )
+    );
 }
