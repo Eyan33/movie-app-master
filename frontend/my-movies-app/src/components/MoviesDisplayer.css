@@ -1,13 +1,21 @@
-.MoviesCont{
-    height: 100vh;
-    margin: 15vh 3vw 0  18vw;
-    width: 85vw;
-    
+.MoviesCont {
+    box-sizing: border-box;
+    width: auto;
+    min-height: calc(100vh - 150px);
+    height: auto;
+    margin: 125px 34px 50px clamp(250px, 18vw, 290px);
+    padding: 0 0 30px;
 }
-@media only screen and (max-width: 860px) {
-    .MoviesCont{
-       margin: 5px;
-       width: 100%;
-       
+
+@media (max-width: 860px) {
+    .MoviesCont {
+        width: auto;
+        margin: 105px 20px 35px;
+    }
+}
+
+@media (max-width: 520px) {
+    .MoviesCont {
+        margin: 92px 13px 28px;
     }
 }
