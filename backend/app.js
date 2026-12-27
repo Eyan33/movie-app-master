@@ -16,6 +16,59 @@ try {
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Render runs the application behind one trusted reverse proxy.
+// This lets Express identify client IPs correctly for rate limiting.
+if (process.env.NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+}
+
+// In-memory rate limit for TMDB-backed endpoints.
+// This is a per-instance safeguard; use a shared store if the app is scaled
+// to multiple backend instances.
+const tmdbRequestCounts = new Map();
+const TMDB_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const TMDB_RATE_LIMIT_MAX_REQUESTS = 120;
+
+function limitTmdbRequests(req, res, next) {
+    const now = Date.now();
+    const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+    let clientLimit = tmdbRequestCounts.get(clientIp);
+
+    if (!clientLimit || now >= clientLimit.resetAt) {
+        clientLimit = {
+            count: 0,
+            resetAt: now + TMDB_RATE_LIMIT_WINDOW_MS
+        };
+        tmdbRequestCounts.set(clientIp, clientLimit);
+    }
+
+    clientLimit.count += 1;
+
+    // Remove expired entries periodically when the map grows.
+    if (tmdbRequestCounts.size > 1000) {
+        for (const [ip, limit] of tmdbRequestCounts.entries()) {
+            if (now >= limit.resetAt) {
+                tmdbRequestCounts.delete(ip);
+            }
+        }
+    }
+
+    if (clientLimit.count > TMDB_RATE_LIMIT_MAX_REQUESTS) {
+        const retryAfterSeconds = Math.max(
+            1,
+            Math.ceil((clientLimit.resetAt - now) / 1000)
+        );
+
+        res.set("Retry-After", String(retryAfterSeconds));
+        return res.status(429).json({
+            success: false,
+            message: "Too many TMDB requests. Please try again later."
+        });
+    }
+
+    return next();
+}
+
 const allowedOrigins = (process.env.FRONTEND_URL || "")
     .split(",")
     .map(origin => origin.trim())
@@ -255,7 +308,7 @@ async function tmdbRequest(endpoint, params = {}) {
 }
 
 // Search TMDB for movies. Adult results are excluded.
-app.get("/api/tmdb/search", async (req, res, next) => {
+app.get("/api/tmdb/search", limitTmdbRequests, async (req, res, next) => {
     try {
         const query = String(req.query.query || "").trim();
 
@@ -283,7 +336,7 @@ app.get("/api/tmdb/search", async (req, res, next) => {
 });
 
 // Get TMDB movie details and its available video metadata in one request.
-app.get("/api/tmdb/movies/:id", async (req, res, next) => {
+app.get("/api/tmdb/movies/:id", limitTmdbRequests, async (req, res, next) => {
     try {
         const movieId = String(req.params.id);
 
