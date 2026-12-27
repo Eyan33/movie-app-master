@@ -1,78 +1,69 @@
-
 import "./Dashboard.css";
-import { useRef,useEffect } from "react";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
-export default function Dashboard(props){
-    const [list,list2,smallAside] = [useRef(),useRef(),useRef()];
-    useEffect(()=>{
-        if(props.index != undefined){
-        [list,list2].forEach(list=>{      
-        list.current.querySelectorAll("li")[props.index].classList  = "Highlight";
-        list.current.querySelectorAll("li").forEach(e => {
-            e.addEventListener("click",(el)=>{           
-                list.current.querySelectorAll("li").forEach(e=>{
-                    e.classList  = "";
-                });
-                if(el.target.nodeName === "LI"){
-                    el.target.classList  = "Highlight";
-                }
-                else{
-                    el.target.parentElement.classList  = "";
-                    el.target.parentElement.classList  = "Highlight";
-                }
-            })
-        });
-    })
-}
 
-    },[])
-    return(
+export default function Dashboard({ index }) {
+    const smallAside = useRef(null);
+
+    const closeMobileMenu = () => {
+        if (smallAside.current) {
+            smallAside.current.style.display = "none";
+        }
+    };
+
+    const openMobileMenu = () => {
+        if (smallAside.current) {
+            smallAside.current.style.display = "block";
+        }
+    };
+
+    const navigation = (
         <>
-        <aside id="big_aside">
-            <ul ref={list}>
-                <Link style={{ textDecoration: 'none' }} to="/">
+            <Link
+                to="/"
+                className={index === 0 ? "dashboardLink active" : "dashboardLink"}
+                style={{ textDecoration: "none" }}
+                onClick={closeMobileMenu}
+            >
                 <li>
-                    <span>Home</span> <i className="fa-solid fa-arrow-right-long"></i>
+                    <span>Home</span>
+                    <i className="fa-solid fa-arrow-right-long" aria-hidden="true" />
                 </li>
-                </Link>
-                <Link style={{ textDecoration: 'none' }} to="/Explore">
+            </Link>
+            <Link
+                to="/Explore"
+                className={index === 1 ? "dashboardLink active" : "dashboardLink"}
+                style={{ textDecoration: "none" }}
+                onClick={closeMobileMenu}
+            >
                 <li>
-                <span>Explore</span> <i className="fa-solid fa-arrow-right-long"></i>
+                    <span>Explore</span>
+                    <i className="fa-solid fa-arrow-right-long" aria-hidden="true" />
                 </li>
-                </Link>
-                <li>
-                <span>Favorites</span><i className="fa-solid fa-arrow-right-long"></i>
-                </li>
-                <li>
-                <span>Watch Later</span> <i className="fa-solid fa-arrow-right-long"></i>
-                </li>
-            </ul>
-        </aside>
-        <aside id="small_aside" ref={smallAside}>
-            <h4>WeedyMovies</h4>
-            <i class="fa-solid fa-xmark" onClick={()=>{
-                smallAside.current.style.display = "none";               
-            }}></i>
-            <ul ref={list2}>
-                <Link style={{ textDecoration: 'none' }} to="/">
-                <li>
-                    <span>Home</span> <i className="fa-solid fa-arrow-right-long"></i>
-                </li>
-                </Link>
-                <Link style={{ textDecoration: 'none' }} to="/Explore">
-                <li>
-                <span>Explore</span> <i className="fa-solid fa-arrow-right-long"></i>
-                </li>
-                </Link>
-                <li>
-                <span>Favorites</span><i className="fa-solid fa-arrow-right-long"></i>
-                </li>
-                <li>
-                <span>Watch Later</span> <i className="fa-solid fa-arrow-right-long"></i>
-                </li>
-            </ul>
-        </aside>
+            </Link>
         </>
+    );
 
-    )
+    return (
+        <>
+            <aside id="big_aside" aria-label="Main navigation">
+                <ul>{navigation}</ul>
+            </aside>
+
+            <aside id="small_aside" ref={smallAside} aria-label="Mobile navigation">
+                <div className="mobileSidebarHeader">
+                    <h4>WeedyMovies</h4>
+                    <button
+                        type="button"
+                        className="closeSidebar"
+                        aria-label="Close navigation menu"
+                        onClick={closeMobileMenu}
+                    >
+                        <i className="fa-solid fa-xmark" aria-hidden="true" />
+                    </button>
+                </div>
+                <ul>{navigation}</ul>
+            </aside>
+        </>
+    );
 }
