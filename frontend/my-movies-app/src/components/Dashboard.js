@@ -11,11 +11,6 @@ export default function Dashboard({ index }) {
         }
     };
 
-    const openMobileMenu = () => {
-        if (smallAside.current) {
-            smallAside.current.style.display = "block";
-        }
-    };
 
     const navigation = (
         <>
