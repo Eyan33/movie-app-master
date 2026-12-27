@@ -1,86 +1,142 @@
-
-import "./SearchNav.css"
-import {useRef,useEffect,useState} from 'react';
+import "./SearchNav.css";
+import { useEffect, useRef, useState } from "react";
 import logo from "../pics/EL MAHDI BOUZKOURA.jpg";
-import axios from "axios";
 import { Link } from "react-router-dom";
+import api from "../api";
 import SearchCard from "./SearchCard";
 
-let count = 0;
-export default function SearchNav(){
+export default function SearchNav() {
     const nav = useRef(null);
-    const search = useRef(null);
-    const searchDisplayer = useRef(null);
-    
-    const [moviesSearch, setMovieSearch] = useState(null);
-    let scrollUp = 0;
-    window.addEventListener("scroll",()=>{
-        let currentScroll = document.documentElement.scrollTop;
-        if(currentScroll>scrollUp){
-            searchDisplayer.current.style.display = "none";
-            scrollUp = currentScroll;
-            nav.current.style.height = "0vh";
-            nav.current.style.overflow = "hidden";
+    const lastScrollY = useRef(0);
+
+    const [searchTerm, setSearchTerm] = useState("");
+    const [moviesSearch, setMoviesSearch] = useState([]);
+    const [showSuggestions, setShowSuggestions] = useState(false);
+
+    // Hide the navigation bar while scrolling down and restore it while scrolling up.
+    useEffect(() => {
+        const handleScroll = () => {
+            const currentScroll = window.scrollY;
+
+            if (nav.current) {
+                if (currentScroll > lastScrollY.current && currentScroll > 80) {
+                    nav.current.style.transform = "translateY(-100%)";
+                    setShowSuggestions(false);
+                } else {
+                    nav.current.style.transform = "translateY(0)";
+                }
+            }
+
+            lastScrollY.current = Math.max(currentScroll, 0);
+        };
+
+        window.addEventListener("scroll", handleScroll, { passive: true });
+
+        return () => {
+            window.removeEventListener("scroll", handleScroll);
+        };
+    }, []);
+
+    // Search after the user pauses typing instead of sending a request on every key press.
+    useEffect(() => {
+        const term = searchTerm.trim();
+
+        if (term.length < 2) {
+            setMoviesSearch([]);
+            return undefined;
         }
-        else{
-            scrollUp = currentScroll;
-            nav.current.style.height = "12vh";
-            nav.current.style.overflow = "";
+
+        const controller = new AbortController();
+        const timer = window.setTimeout(async () => {
+            try {
+                const { data } = await api.get(
+                    `/api/movies/search/${encodeURIComponent(term)}`,
+                    { signal: controller.signal }
+                );
+
+                if (data?.success && Array.isArray(data.data)) {
+                    setMoviesSearch(data.data.slice(0, 20));
+                } else {
+                    setMoviesSearch([]);
+                }
+            } catch (error) {
+                if (error.name !== "CanceledError" && error.name !== "AbortError") {
+                    setMoviesSearch([]);
+                }
+            }
+        }, 300);
+
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [searchTerm]);
+
+    const openSmallMenu = () => {
+        const sidebar = document.getElementById("small_aside");
+        if (sidebar) {
+            sidebar.style.display = "block";
         }
-    })
-   
-    return(
+    };
+
+    return (
         <nav id="searchNav" ref={nav}>
             <ul id="navContainer">
-                <i class="fa-solid fa-bars" onClick={()=>document.querySelector("#small_aside").style.display="block"}></i>
-                <li id="logoContainer">
-                    <Link to="/" style={{ textDecoration: 'none' }}><h3 id="logo">WeedyMovies</h3></Link>
-                </li>
-                <li id="searchContainer">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input ref={search} type="search" id="searchInput" placeholder="Search Movies" 
-                        onBlur={
-                        (e)=>{
-                            e.target.parentElement.style.boxShadow = "";e.target.backgroundColor="";
-                            searchDisplayer.current.style.display = "none";
-                        }} 
-                        onClick={
-                        (e)=>{
-                            e.target.parentElement.style.boxShadow = "0 0 4px  #e72330";e.target.backgroundColor="#ff424f"
-                            searchDisplayer.current.style.display = "block";
-                        }}
-                        onKeyDown={
-                            async (e)=>{
-                                if( search.current.value.length <= 1){
-                                    count = 0;
-                                }
-                                if(count === 0){
-                                    count = search.current.value.length + 3;
-                                }
-                                if(search.current.value.length > count){    
-                                    
-                                    count = search.current.value.length + 3;
-                                    let {data} = await axios.get(`http://localhost:5000/api/movies/search/${search.current.value}`)
-                                    if(data.success === true){
-                                        data = data.data.slice(0,20);
-                                        const JSX = data.map(e=><SearchCard src={e.img} name={e.title} category={e.category}/>)
-                                        setMovieSearch(JSX);
-                                    }
-                                }
-                                if(e.key == "Backspace"){
-                                    count--;
-                                }
-                            }
+                <i
+                    className="fa-solid fa-bars"
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Open navigation menu"
+                    onClick={openSmallMenu}
+                    onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            openSmallMenu();
                         }
-                        />
-                    <div className="searchSuggestions" ref={searchDisplayer}>
-                        {moviesSearch}
+                    }}
+                />
+
+                <li id="logoContainer">
+                    <Link to="/" style={{ textDecoration: "none" }}>
+                        <h3 id="logo">WeedyMovies</h3>
+                    </Link>
+                </li>
+
+                <li id="searchContainer">
+                    <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+                    <input
+                        type="search"
+                        id="searchInput"
+                        placeholder="Search Movies"
+                        value={searchTerm}
+                        onChange={(event) => setSearchTerm(event.target.value)}
+                        onFocus={() => setShowSuggestions(true)}
+                        onBlur={() => {
+                            window.setTimeout(() => setShowSuggestions(false), 150);
+                        }}
+                        aria-label="Search movies"
+                        autoComplete="off"
+                    />
+
+                    <div
+                        className="searchSuggestions"
+                        style={{ display: showSuggestions ? "block" : "none" }}
+                    >
+                        {moviesSearch.map((movie) => (
+                            <SearchCard
+                                key={movie._id || movie.id || movie.title}
+                                src={movie.img}
+                                name={movie.title}
+                                category={movie.category}
+                            />
+                        ))}
                     </div>
                 </li>
+
                 <li id="picContainer">
-                    <img src={logo}  id="profileImg"/>
+                    <img src={logo} id="profileImg" alt="Profile" />
                 </li>
             </ul>
         </nav>
-    )
+    );
 }
