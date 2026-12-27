@@ -1,27 +1,46 @@
-
 import "./MoviesDisplayer.css";
 import CategoryMovies from "./CategoryMovies";
 import { useEffect, useState } from "react";
-import axios from "axios";
-export default function MoviesDisplayer(){
-    const [category,setCategory] = useState(null);
-    useEffect( ()=>{
-        const getCategory = async ()=>{
-            const offset = Math.floor(Math.random() * (660));
-            const {data} = await axios.get(`http://localhost:5000/api/movies/category?categoryList`);
-            if(data.success  === true){
-                const JSX =data.data.map(e=><CategoryMovies type={e}/>)
-                setCategory(JSX)
+import api from "../api";
+
+export default function MoviesDisplayer() {
+    const [categories, setCategories] = useState([]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        const getCategories = async () => {
+            try {
+                const { data } = await api.get("/api/movies/category?categoryList", {
+                    signal: controller.signal
+                });
+
+                if (data?.success && Array.isArray(data.data)) {
+                    setCategories(data.data);
+                } else {
+                    setCategories([]);
+                }
+            } catch (error) {
+                if (error.name !== "CanceledError" && error.name !== "AbortError") {
+                    setCategories([]);
+                    console.error("Unable to load movie categories:", error);
+                }
             }
-        }
-        getCategory();
-        },[])
+        };
 
+        getCategories();
 
-   return(
-    <div className="MoviesCont">
-        <CategoryMovies type="New Releases"/>
-        {category}
-    </div>
-   )
+        return () => {
+            controller.abort();
+        };
+    }, []);
+
+    return (
+        <div className="MoviesCont">
+            <CategoryMovies type="New Releases" />
+            {categories.map((category) => (
+                <CategoryMovies key={category} type={category} />
+            ))}
+        </div>
+    );
 }
