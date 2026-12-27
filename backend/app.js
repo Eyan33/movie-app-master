@@ -16,7 +16,35 @@ try {
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+const allowedOrigins = (process.env.FRONTEND_URL || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
+app.use(cors({
+    origin(origin, callback) {
+        // Allow server-to-server and command-line requests without an Origin header.
+        if (!origin) {
+            return callback(null, true);
+        }
+
+        // Allow configured frontend origins in every environment.
+        if (allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        // Allow localhost only during local development.
+        const isLocalDevelopment =
+            process.env.NODE_ENV !== "production" &&
+            /^http:\/\/localhost(:\d+)?$/.test(origin);
+
+        if (isLocalDevelopment) {
+            return callback(null, true);
+        }
+
+        return callback(new Error("Origin is not allowed by CORS."));
+    }
+}));
 app.use(express.json());
 
 // Load movies from the correct location regardless of the terminal directory.
