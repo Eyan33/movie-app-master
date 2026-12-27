@@ -3,21 +3,30 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api";
 
-// Cache poster lookups so cards reused on different pages do not repeat TMDB requests.
+// Cache poster lookups so the same title is not searched repeatedly across pages.
 const posterCache = new Map();
 
 function normalizeTitle(value = "") {
-    return value.toLowerCase().replace(/\\b(19|20)\\d{2}\\b/g, "").replace(/[^a-z0-9]/g, "");
+    return value
+        .toLowerCase()
+        .replace(/\b(19|20)\d{2}\b/g, "")
+        .replace(/[^a-z0-9]/g, "");
 }
 
-function getPosterLookup(title) {
+function getMovieYear(value = "") {
+    return value.match(/\b(19|20)\d{2}\b/)?.[0] || "";
+}
+
+function getPosterLookup(title = "") {
     if (posterCache.has(title)) {
         return posterCache.get(title);
     }
 
     const lookup = (async () => {
-        const year = title.match(/\\b(19|20)\\d{2}\\b/)?.[0] || "";
-        const searchTitle = title.replace(/\\s*\\b(19|20)\\d{2}\\b\\s*$/, "").trim();
+        const year = getMovieYear(title);
+        const searchTitle = title.replace(/\s*\b(19|20)\d{2}\b\s*$/, "").trim();
+
+        if (!searchTitle) return "";
 
         try {
             const { data } = await api.get("/api/tmdb/search", {
@@ -25,21 +34,19 @@ function getPosterLookup(title) {
             });
 
             const results = data?.data?.results || [];
-            const exactMatch = results.find((movie) =>
+            const exactTitleMatches = results.filter((movie) =>
                 normalizeTitle(movie.title) === normalizeTitle(searchTitle) &&
-                (!year || movie.release_date?.startsWith(year)) &&
                 movie.poster_path
             );
 
-            const titleMatch = results.find((movie) =>
-                normalizeTitle(movie.title) === normalizeTitle(searchTitle) && movie.poster_path
-            );
+            const matchingMovie = (
+                year
+                    ? exactTitleMatches.find((movie) => movie.release_date?.startsWith(year))
+                    : null
+            ) || exactTitleMatches[0];
 
-            const anyPoster = results.find((movie) => movie.poster_path);
-            const match = exactMatch || titleMatch || anyPoster;
-
-            return match?.poster_path
-                ? `https://image.tmdb.org/t/p/w500${match.poster_path}`
+            return matchingMovie?.poster_path
+                ? `https://image.tmdb.org/t/p/w500${matchingMovie.poster_path}`
                 : "";
         } catch (error) {
             console.error(`Unable to load poster for "${title}":`, error);
@@ -55,26 +62,22 @@ export default function MovieCard(props) {
     const cardRef = useRef(null);
     const [descriptionDirection, setDescriptionDirection] = useState("goLeft");
     const [caretClass, setCaretClass] = useState("fa-solid fa-caret-left");
-    const [poster, setPoster] = useState("");
+    const [poster, setPoster] = useState(props.src || "");
     const [posterFailed, setPosterFailed] = useState(false);
 
     const moviePath = encodeURIComponent(props.name || "");
 
     useEffect(() => {
         let active = true;
-        setPoster("");
+        setPoster(props.src || "");
         setPosterFailed(false);
 
         if (props.name) {
             getPosterLookup(props.name).then((imageUrl) => {
                 if (active && imageUrl) {
                     setPoster(imageUrl);
-                } else if (active) {
-                    setPoster(props.src || "");
                 }
             });
-        } else {
-            setPoster(props.src || "");
         }
 
         return () => {
@@ -84,7 +87,6 @@ export default function MovieCard(props) {
 
     useEffect(() => {
         const card = cardRef.current;
-
         if (!card) return undefined;
 
         const handleMouseEnter = () => {
@@ -103,6 +105,14 @@ export default function MovieCard(props) {
         return () => card.removeEventListener("mouseenter", handleMouseEnter);
     }, []);
 
+    const handlePosterError = () => {
+        if (poster && props.src && poster !== props.src) {
+            setPoster(props.src);
+            return;
+        }
+        setPosterFailed(true);
+    };
+
     return (
         <article className="Card" ref={cardRef}>
             <Link to={`/Watch/${moviePath}`} className="cardPosterLink" aria-label={`View ${props.name}`}>
@@ -112,7 +122,7 @@ export default function MovieCard(props) {
                         src={poster}
                         alt={props.name ? `${props.name} poster` : "Movie poster"}
                         loading="lazy"
-                        onError={() => setPosterFailed(true)}
+                        onError={handlePosterError}
                     />
                 ) : (
                     <div className="cardPosterFallback" role="img" aria-label={`Poster unavailable for ${props.name}`}>
@@ -123,13 +133,13 @@ export default function MovieCard(props) {
             </Link>
 
             <div className="CardsInfo">
-                <h5>{props.name}</h5>
+                <h5 title={props.name}>{props.name}</h5>
                 <h6 className="category">{props.category}</h6>
             </div>
 
             {props.rating && <span className="rating">{props.rating}</span>}
 
-            <Link to={`/Watch/${moviePath}`} className="Play" aria-label={`Watch ${props.name}`}>
+            <Link to={`/Watch/${moviePath}`} className="Play" aria-label={`Open ${props.name}`}>
                 <i className="fa-solid fa-circle-play" aria-hidden="true" />
             </Link>
 
@@ -145,7 +155,7 @@ export default function MovieCard(props) {
                         {props.description || "No description is available for this movie."}
                     </p>
                     <Link to={`/Watch/${moviePath}`} className="Watch desc">
-                        WATCH NOW
+                        VIEW DETAILS
                     </Link>
                 </div>
             </div>
