@@ -259,7 +259,7 @@ app.get("/api/tmdb/movies/:id", async (req, res, next) => {
     try {
         const movieId = String(req.params.id);
 
-        if (!/^\\d+$/.test(movieId)) {
+        if (!/^\d+$/.test(movieId)) {
             return res.status(400).json({
                 success: false,
                 message: "A valid TMDB movie ID is required."
